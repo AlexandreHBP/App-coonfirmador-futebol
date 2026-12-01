@@ -4,3 +4,5 @@ coverage
 .env
 *.log
 *.tsbuildinfo
+__MACOSX/
+.DS_Store

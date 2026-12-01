@@ -1,0 +1,39 @@
+{
+  "kind": "fluxograma",
+  "title": "Entrada do jogador: convite, link pessoal ou telefone",
+  "direction": "TB",
+  "nodes": [
+    { "id": "ini", "type": "start", "label": "Pessoa abre o app" },
+    { "id": "porta", "type": "decision", "label": "Por onde chegou?" },
+    { "id": "link", "type": "process", "label": "Troca link pessoal",
+      "description": "POST /v1/auth/link: hash SHA-256 do token + link_version." },
+    { "id": "convite", "type": "process", "label": "Mostra prévia do convite",
+      "description": "GET /v1/invites/:code com o nome do grupo." },
+    { "id": "escolha", "type": "decision", "label": "Entrar com telefone ou entrada rápida?" },
+    { "id": "rapida", "type": "decision", "label": "Telefone ainda sem cadastro?",
+      "comment": "Entrada rápida (INVITE_QUICK_JOIN) só aceita telefone novo,\npara ninguém se passar por quem já tem cadastro.\nDesligar quando o OTP tiver canal real." },
+    { "id": "otp", "type": "subprocess", "label": "Código no celular (OTP)",
+      "description": "6 dígitos, bcrypt, 10 min, 5 tentativas; nome se a conta for nova.",
+      "comment": "Canal de envio (SMS/WhatsApp) é decisão pendente do usuário.\nv1: ConsoleOtpSender só em desenvolvimento." },
+    { "id": "join", "type": "process", "label": "Entra no grupo como jogador",
+      "description": "POST /v1/groups/join (idempotente)." },
+    { "id": "recusa", "type": "end", "label": "409: use o código ou peça o link ao admin" },
+    { "id": "grupo", "type": "end", "label": "Sessão do grupo (escopo group)" },
+    { "id": "full", "type": "end", "label": "Sessão completa (escopo full)" }
+  ],
+  "edges": [
+    { "from": "ini", "to": "porta", "animated": true },
+    { "from": "porta", "to": "link", "label": "Link pessoal do admin" },
+    { "from": "porta", "to": "convite", "label": "Link de convite" },
+    { "from": "porta", "to": "otp", "label": "Tela Entrar" },
+    { "from": "link", "to": "grupo", "animated": true },
+    { "from": "convite", "to": "escolha" },
+    { "from": "escolha", "to": "otp", "label": "Telefone" },
+    { "from": "escolha", "to": "rapida", "label": "Rápida" },
+    { "from": "rapida", "to": "grupo", "label": "Sim", "animated": true },
+    { "from": "rapida", "to": "recusa", "label": "Não", "dashed": true },
+    { "from": "otp", "to": "join", "label": "veio de convite" },
+    { "from": "otp", "to": "full", "label": "login direto", "animated": true },
+    { "from": "join", "to": "full", "animated": true }
+  ]
+}

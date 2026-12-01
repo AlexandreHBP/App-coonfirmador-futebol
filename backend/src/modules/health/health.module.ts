@@ -1,6 +1,9 @@
-/* Modulo de health check. */
 import { Module } from '@nestjs/common';
-import { HealthController } from './health.controller.js';
+import { BullModule } from '@nestjs/bull';
+import { HealthController } from './health.controller';
 
-@Module({ controllers: [HealthController] })
+@Module({
+  imports: [BullModule.registerQueue({ name: 'scheduler' })],
+  controllers: [HealthController],
+})
 export class HealthModule {}

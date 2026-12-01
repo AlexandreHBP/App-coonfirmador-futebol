@@ -1,0 +1,28 @@
+{
+  "kind": "sequence",
+  "title": "Lembrete para quem não respondeu",
+  "participants": [
+    { "id": "cron", "label": "MatchRemindersScheduler", "kind": "control",
+      "description": "@Cron('* * * * *', timezone UTC) registrado via CronSchedulerRegistry.",
+      "comment": "Varredura em vez de job atrasado por jogo: sobrevive a edições do jogo\ne restarts. Custo: 1 query indexada por minuto." },
+    { "id": "db", "label": "PostgreSQL", "kind": "database" },
+    { "id": "fila", "label": "Fila notifications (Bull)", "kind": "object" },
+    { "id": "proc", "label": "NotificationsProcessor", "kind": "control",
+      "comment": "attempts 3 + backoff exponencial (SchedulerModule).\nMesmo caminho atende match.time-changed, enfileirado pelo UpdateMatchUseCase." },
+    { "id": "sender", "label": "NotificationSender (in-app)", "kind": "boundary",
+      "comment": "Interface com canal trocável: v1 grava em notifications.\nWeb Push / WhatsApp / e-mail entram como novas implementações." },
+    { "id": "jogador", "label": "Jogador pendente", "kind": "actor" }
+  ],
+  "messages": [
+    { "from": "cron", "to": "db", "label": "Reserva jogos com lembrete vencido", "type": "sync", "note": "UPDATE ... SET reminder_sent_at RETURNING" },
+    { "from": "db", "to": "cron", "label": "Ids dos jogos reservados", "type": "return" },
+    { "from": "cron", "to": "fila", "label": "Enfileira match.reminder", "type": "async", "note": "jobId reminder:<matchId>" },
+    { "from": "fila", "to": "proc", "label": "Entrega o job", "type": "async" },
+    { "from": "proc", "to": "db", "label": "Busca membros ativos sem resposta", "type": "sync" },
+    { "from": "db", "to": "proc", "label": "Pendentes do grupo", "type": "return" },
+    { "from": "proc", "to": "sender", "label": "Envia lote de avisos", "type": "sync" },
+    { "from": "sender", "to": "db", "label": "Insere avisos sem duplicar", "type": "sync", "note": "ON CONFLICT (user_id, dedupe_key)" },
+    { "from": "jogador", "to": "db", "label": "Sino do app consulta avisos", "type": "sync", "note": "GET /v1/notifications · 60s" },
+    { "from": "db", "to": "jogador", "label": "Você ainda não respondeu: prazo até 18h30", "type": "return" }
+  ]
+}

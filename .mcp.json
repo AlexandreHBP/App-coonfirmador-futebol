@@ -12,6 +12,24 @@
         "http://localhost:9222"
       ]
     },
+    "redis": {
+      "type": "stdio",
+      "command": "mcp-server-redis",
+      "args": [
+        "redis://localhost:6379"
+      ]
+    },
+    "mongodb": {
+      "type": "stdio",
+      "command": "mongodb-mcp-server",
+      "args": [
+        "--connectionString",
+        "${MONGODB_URL}"
+      ],
+      "env": {
+        "MONGODB_URL": "${MONGODB_URL}"
+      }
+    },
     "postgres": {
       "type": "stdio",
       "command": "postgres-mcp",

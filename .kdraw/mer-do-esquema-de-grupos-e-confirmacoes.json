@@ -1,0 +1,124 @@
+{
+  "kind": "MER",
+  "title": "Esquema de Grupos, Jogos, Confirmações e Avisos",
+  "direction": "LR",
+  "entities": [
+    {
+      "id": "users",
+      "name": "users",
+      "attributes": [
+        { "name": "id", "type": "serial", "pk": true },
+        { "name": "name", "type": "varchar(100)" },
+        { "name": "phone", "type": "varchar(20)", "unique": true },
+        { "name": "phone_verified_at", "type": "timestamptz", "nullable": true },
+        { "name": "active", "type": "boolean" },
+        { "name": "token_version", "type": "int" },
+        { "name": "last_login_at", "type": "timestamptz", "nullable": true },
+        { "name": "created_at", "type": "timestamptz" },
+        { "name": "deleted_at", "type": "timestamptz", "nullable": true }
+      ]
+    },
+    {
+      "id": "phone_verifications",
+      "name": "phone_verifications",
+      "attributes": [
+        { "name": "id", "type": "serial", "pk": true },
+        { "name": "phone", "type": "varchar(20)" },
+        { "name": "code_hash", "type": "varchar(255)" },
+        { "name": "expires_at", "type": "timestamptz" },
+        { "name": "attempts", "type": "smallint" },
+        { "name": "consumed_at", "type": "timestamptz", "nullable": true },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "groups",
+      "name": "groups",
+      "attributes": [
+        { "name": "id", "type": "serial", "pk": true },
+        { "name": "created_by_user_id", "type": "int", "fk": true },
+        { "name": "name", "type": "varchar(100)" },
+        { "name": "timezone", "type": "varchar(50)" },
+        { "name": "default_location", "type": "varchar(150)", "nullable": true },
+        { "name": "default_deadline_minutes", "type": "int" },
+        { "name": "default_reminder_minutes", "type": "int" },
+        { "name": "invite_code_hash", "type": "char(64)", "unique": true, "nullable": true },
+        { "name": "created_at", "type": "timestamptz" },
+        { "name": "deleted_at", "type": "timestamptz", "nullable": true }
+      ]
+    },
+    {
+      "id": "group_members",
+      "name": "group_members",
+      "attributes": [
+        { "name": "id", "type": "serial", "pk": true },
+        { "name": "group_id", "type": "int", "fk": true },
+        { "name": "user_id", "type": "int", "fk": true },
+        { "name": "role", "type": "member_role (admin|player)" },
+        { "name": "access_token_hash", "type": "char(64)", "unique": true, "nullable": true },
+        { "name": "link_version", "type": "int" },
+        { "name": "created_at", "type": "timestamptz" },
+        { "name": "deleted_at", "type": "timestamptz", "nullable": true }
+      ]
+    },
+    {
+      "id": "matches",
+      "name": "matches",
+      "attributes": [
+        { "name": "id", "type": "serial", "pk": true },
+        { "name": "group_id", "type": "int", "fk": true },
+        { "name": "created_by_user_id", "type": "int", "fk": true },
+        { "name": "scheduled_at", "type": "timestamptz" },
+        { "name": "response_deadline_at", "type": "timestamptz" },
+        { "name": "reminder_at", "type": "timestamptz", "nullable": true },
+        { "name": "reminder_sent_at", "type": "timestamptz", "nullable": true },
+        { "name": "location", "type": "varchar(150)", "nullable": true },
+        { "name": "status", "type": "match_status (scheduled|finished|cancelled)" },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "attendances",
+      "name": "attendances",
+      "attributes": [
+        { "name": "match_id", "type": "int", "pk": true, "fk": true },
+        { "name": "user_id", "type": "int", "pk": true, "fk": true },
+        { "name": "updated_by_user_id", "type": "int", "fk": true, "nullable": true },
+        { "name": "status", "type": "attendance_status (going|not_going)" },
+        { "name": "guests_count", "type": "smallint (0..10)" },
+        { "name": "goalkeeper_slot", "type": "smallint (1|2)", "nullable": true },
+        { "name": "created_at", "type": "timestamptz" },
+        { "name": "updated_at", "type": "timestamptz" }
+      ]
+    },
+    {
+      "id": "notifications",
+      "name": "notifications",
+      "attributes": [
+        { "name": "id", "type": "serial", "pk": true },
+        { "name": "user_id", "type": "int", "fk": true },
+        { "name": "group_id", "type": "int", "fk": true },
+        { "name": "match_id", "type": "int", "fk": true, "nullable": true },
+        { "name": "type", "type": "notification_type" },
+        { "name": "title", "type": "varchar(120)" },
+        { "name": "body", "type": "varchar(500)" },
+        { "name": "dedupe_key", "type": "varchar(120)" },
+        { "name": "read_at", "type": "timestamptz", "nullable": true },
+        { "name": "created_at", "type": "timestamptz" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "id": "r1", "from": "users", "to": "group_members", "cardinality": "1-N", "label": "participa", "fromField": "id", "toField": "user_id" },
+    { "id": "r2", "from": "groups", "to": "group_members", "cardinality": "1-N", "label": "tem membros", "fromField": "id", "toField": "group_id" },
+    { "id": "r3", "from": "users", "to": "groups", "cardinality": "1-N", "label": "cria", "fromField": "id", "toField": "created_by_user_id" },
+    { "id": "r4", "from": "groups", "to": "matches", "cardinality": "1-N", "label": "agenda", "fromField": "id", "toField": "group_id" },
+    { "id": "r5", "from": "users", "to": "matches", "cardinality": "1-N", "label": "marca", "fromField": "id", "toField": "created_by_user_id" },
+    { "id": "r6", "from": "matches", "to": "attendances", "cardinality": "1-N", "label": "recebe", "fromField": "id", "toField": "match_id" },
+    { "id": "r7", "from": "users", "to": "attendances", "cardinality": "1-N", "label": "responde", "fromField": "id", "toField": "user_id" },
+    { "id": "r8", "from": "users", "to": "attendances", "cardinality": "1-N", "label": "ajusta (admin)", "fromField": "id", "toField": "updated_by_user_id" },
+    { "id": "r9", "from": "users", "to": "notifications", "cardinality": "1-N", "label": "recebe", "fromField": "id", "toField": "user_id" },
+    { "id": "r10", "from": "groups", "to": "notifications", "cardinality": "1-N", "label": "origina", "fromField": "id", "toField": "group_id" },
+    { "id": "r11", "from": "matches", "to": "notifications", "cardinality": "1-N", "label": "gera", "fromField": "id", "toField": "match_id" }
+  ]
+}

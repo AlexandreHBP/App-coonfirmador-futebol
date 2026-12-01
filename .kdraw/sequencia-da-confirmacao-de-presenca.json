@@ -1,0 +1,34 @@
+{
+  "kind": "sequence",
+  "title": "Confirmação de presença (Vou jogar + avulsos)",
+  "participants": [
+    { "id": "jogador", "label": "Jogador", "kind": "actor" },
+    { "id": "pagina", "label": "CurrentMatchPage", "kind": "boundary",
+      "description": "Tela do jogo atual do grupo, mobile-first.",
+      "comment": "Atualização otimista dos totais; rollback se a API recusar.\nOutros celulares veem a mudança via polling de 20s ou ao focar a aba." },
+    { "id": "guards", "label": "JwtAuthGuard + GroupRoleGuard", "kind": "control",
+      "comment": "JWT válido (tv; e lv no escopo group) e associação ativa ao grupo da rota.\nUsuário de outro grupo recebe 404.",
+      "ref": "@fluxo-de-autorizacao-por-grupo.json" },
+    { "id": "controller", "label": "MatchesController", "kind": "boundary" },
+    { "id": "usecase", "label": "UpsertMyAttendanceUseCase", "kind": "control",
+      "comment": "Jogador só altera com status scheduled e agora(UTC) < response_deadline_at\n(padrão 2h antes do jogo). Depois disso só o admin, até o horário do jogo.\nnot_going zera avulsos e vaga de goleiro." },
+    { "id": "db", "label": "PostgreSQL", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "jogador", "to": "pagina", "label": "Toca Vou jogar e escolhe 2 avulsos", "type": "sync" },
+    { "from": "pagina", "to": "pagina", "label": "Soma +3 no total (otimista)", "type": "self" },
+    { "from": "pagina", "to": "guards", "label": "Envia confirmação", "type": "sync", "note": "PUT /api/v1/groups/:g/matches/:m/attendance/me" },
+    { "from": "guards", "to": "db", "label": "Busca usuário e associação", "type": "sync" },
+    { "from": "db", "to": "guards", "label": "Membro ativo do grupo", "type": "return" },
+    { "from": "guards", "to": "controller", "label": "req.user + req.membership", "type": "sync" },
+    { "from": "controller", "to": "usecase", "label": "Registra minha resposta", "type": "sync" },
+    { "from": "usecase", "to": "db", "label": "Carrega jogo do grupo", "type": "sync", "note": "id + group_id" },
+    { "from": "usecase", "to": "usecase", "label": "Valida jogo aberto e dentro do prazo", "type": "self" },
+    { "from": "usecase", "to": "db", "label": "Upsert da confirmação", "type": "sync", "note": "PK (match_id, user_id)" },
+    { "from": "usecase", "to": "db", "label": "Agrega totais e votos", "type": "sync" },
+    { "from": "db", "to": "usecase", "label": "Totais e listas", "type": "return" },
+    { "from": "usecase", "to": "controller", "label": "Resumo atualizado", "type": "return" },
+    { "from": "controller", "to": "pagina", "label": "200 MatchSummaryResponseDto", "type": "return" },
+    { "from": "pagina", "to": "jogador", "label": "Mostra total de presentes e votos", "type": "return" }
+  ]
+}

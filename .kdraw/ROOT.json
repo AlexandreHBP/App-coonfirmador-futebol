@@ -1,44 +1,79 @@
 {
   "kind": "infra",
-  "title": "Projeto - Visão Geral (Arquétipos)",
+  "title": "App de Confirmação de Futebol - Visão Geral",
   "direction": "LR",
   "groups": [
     { "id": "cliente", "label": "Cliente" },
     { "id": "app", "label": "Aplicação" },
+    { "id": "dados", "label": "Dados e Filas" },
+    { "id": "externo", "label": "Canais Externos (fase 2)" },
     { "id": "dev", "label": "Ambiente de Dev" }
   ],
   "nodes": [
     {
       "id": "usuario",
       "type": "client",
-      "label": "Usuário",
-      "tech": "navegador",
+      "label": "Admin e Jogador",
+      "tech": "navegador do celular",
       "group": "cliente",
-      "description": "Abre a tela inicial Hello World no navegador."
+      "description": "Entra por link pessoal, link de convite ou telefone com código.",
+      "comment": "Papel é POR GRUPO: a mesma pessoa é admin de um racha e jogador em outro.\nIdentidade = telefone. Link pessoal/entrada rápida dão sessão só do grupo;\ncódigo no celular (OTP) dá sessão completa.",
+      "ref": "@fluxo-de-entrada-do-jogador.json"
     },
     {
       "id": "frontend",
       "type": "frontend",
       "label": "Frontend SPA",
-      "tech": "React · Vite · TypeScript",
+      "tech": "React · Vite · Tailwind (TailAdmin)",
       "icon": "react",
       "group": "app",
-      "description": "SPA servida pelo dev server do Vite na porta 5173.",
-      "comment": "Chama a API só por caminho relativo /api; o proxy do Vite\nencaminha para localhost:3000. Assim não há CORS nem URL fixa no código.\nEm produção o mesmo caminho /api será resolvido por proxy reverso (a definir).",
+      "description": "Telas mobile-first em pt-BR: jogo atual, goleiros, resumo, admin, avisos.",
+      "comment": "Deve ficar em /workspace/frontend (hoje aninhado em frontend/frontend,\ncom __MACOSX) - ver seção 0 do architecture-app-confirmacao-futebol.md.\nChama /api relativo via proxy do Vite; polling 20s (jogo) e 60s (avisos).",
       "meta": { "porta": "5173", "pasta": "frontend/" },
-      "ref": "@sequencia-do-hello-world-ponta-a-ponta.json"
+      "ref": "@sequencia-da-confirmacao-de-presenca.json"
     },
     {
       "id": "backend",
       "type": "api",
       "label": "Backend API",
-      "tech": "NestJS · Node 24 · TypeScript",
+      "tech": "NestJS · TypeORM · Passport JWT · Bull",
       "icon": "nodedotjs",
       "group": "app",
-      "description": "API REST com prefixo /api; expõe /api/health e /api/v1/hello.",
-      "comment": "Sem banco nesta etapa: o Hello World não persiste nada.\nPostgreSQL (POSTGRES_URL) é o banco padrão recomendado para a\nprimeira feature com dados (TypeORM + migrations); MySQL fica sem uso.",
-      "meta": { "porta": "3000", "pasta": "backend/", "docs": "/api/docs" },
-      "ref": "@sequencia-do-hello-world-ponta-a-ponta.json"
+      "description": "API REST /api/v1, autorização por grupo, lembretes e avisos agendados.",
+      "comment": "Stateless (JWT com escopo full/group e token_version): escala horizontal.\nMigrations rodam no prestart:dev antes do nest start --watch.\nEnvio de OTP e avisos atrás de interfaces (OtpSender / NotificationSender).",
+      "meta": { "porta": "3000", "pasta": "backend/", "docs": "/api/docs", "health": "/api/health" },
+      "ref": "@infra-dos-modulos-do-backend.json"
+    },
+    {
+      "id": "pg",
+      "type": "database",
+      "label": "PostgreSQL",
+      "tech": "PostgreSQL (POSTGRES_URL)",
+      "icon": "postgresql",
+      "group": "dados",
+      "description": "Usuários, grupos, membros, jogos, confirmações e avisos.",
+      "comment": "Concorrência por índices únicos parciais: 1 jogo ativo por grupo,\n1 pessoa por vaga de goleiro, aviso sem duplicata (dedupe_key).\nSem triggers/funções (regra dos arquétipos).",
+      "ref": "@mer-do-esquema-de-grupos-e-confirmacoes.json"
+    },
+    {
+      "id": "redis",
+      "type": "queue",
+      "label": "Redis + Bull",
+      "tech": "Redis (REDIS_HOST:6379)",
+      "icon": "redis",
+      "group": "dados",
+      "description": "Fila 'scheduler' (@Cron) e fila 'notifications' (lembretes e mudança de horário).",
+      "comment": "Já disponível no ambiente (porta 6379). Não é gerenciado pelo devmode.\nFase 2: storage do throttler e cache do resumo do jogo.",
+      "ref": "@sequencia-do-lembrete-para-quem-nao-respondeu.json"
+    },
+    {
+      "id": "canais",
+      "type": "external",
+      "label": "SMS / WhatsApp / Push",
+      "tech": "decisão pendente do usuário",
+      "group": "externo",
+      "description": "Envio do código OTP e de avisos fora do app.",
+      "comment": "v1 = aviso dentro do app + OTP só no console (dev). Canal e custo\nainda não decididos; entram como novas implementações das interfaces."
     },
     {
       "id": "devmode",
@@ -46,15 +81,18 @@
       "label": "devmode",
       "tech": "gerenciador de processos",
       "group": "dev",
-      "description": "Sobe, monitora e reinicia backend e frontend a partir do devmode.json.",
-      "comment": "Config ativa em /tmp/.devmode/devmode.json (KANBAN_DEVMODE_DIR);\ncópia versionada em .devmode/devmode.json no repositório.\nFormato (array de serviços) confirmado por sondagem do binário.",
+      "description": "Sobe backend (:3000) e frontend (:5173) a partir de /tmp/.devmode/devmode.json.",
+      "comment": "Config ativa em /tmp/.devmode/devmode.json (não alterar).\nWorkdirs /workspace/backend e /workspace/frontend: o projeto se adapta a eles.",
       "ref": "@fluxo-de-subida-do-ambiente-devmode.json"
     }
   ],
   "edges": [
-    { "from": "usuario", "to": "frontend", "label": "http :5173", "animated": true },
-    { "from": "frontend", "to": "backend", "label": "REST /api (proxy Vite)", "animated": true },
-    { "from": "devmode", "to": "backend", "label": "inicia · health http", "dashed": true },
-    { "from": "devmode", "to": "frontend", "label": "inicia · health http", "dashed": true }
+    { "from": "usuario", "to": "frontend", "label": "https :5173", "animated": true },
+    { "from": "frontend", "to": "backend", "label": "REST /api/v1 + Bearer", "animated": true },
+    { "from": "backend", "to": "pg", "label": "TypeORM", "animated": true },
+    { "from": "backend", "to": "redis", "label": "jobs Bull", "animated": true },
+    { "from": "backend", "to": "canais", "label": "OTP e avisos (fase 2)", "dashed": true },
+    { "from": "devmode", "to": "backend", "label": "npm install · start:dev", "dashed": true },
+    { "from": "devmode", "to": "frontend", "label": "npm install · dev", "dashed": true }
   ]
 }

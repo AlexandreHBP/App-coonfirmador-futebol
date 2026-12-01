@@ -1,0 +1,28 @@
+{
+  "kind": "sequence",
+  "title": "Acesso do jogador por link pessoal",
+  "participants": [
+    { "id": "admin", "label": "Admin do grupo", "kind": "actor" },
+    { "id": "jogador", "label": "Jogador", "kind": "actor" },
+    { "id": "spa", "label": "Frontend SPA", "kind": "boundary" },
+    { "id": "api", "label": "Groups e Auth (API)", "kind": "control",
+      "comment": "Usuário é reaproveitado pelo telefone (uma pessoa, vários grupos).\nToken de 32 bytes; só o SHA-256 fica em group_members.\nSessão de escopo 'group': o admin nunca obtém acesso aos outros grupos da pessoa." },
+    { "id": "db", "label": "PostgreSQL", "kind": "database" }
+  ],
+  "messages": [
+    { "from": "admin", "to": "spa", "label": "Cadastra jogador (nome + telefone)", "type": "sync" },
+    { "from": "spa", "to": "api", "label": "Adiciona membro", "type": "sync", "note": "POST /v1/groups/:g/members" },
+    { "from": "api", "to": "db", "label": "Acha ou cria usuário pelo telefone", "type": "sync" },
+    { "from": "api", "to": "db", "label": "Cria associação com hash do link", "type": "sync", "note": "transação" },
+    { "from": "api", "to": "spa", "label": "Link pessoal (mostrado uma vez)", "type": "return" },
+    { "from": "spa", "to": "admin", "label": "Copiar ou Enviar no WhatsApp", "type": "return" },
+    { "from": "admin", "to": "jogador", "label": "Envia o link", "type": "async", "note": "wa.me" },
+    { "from": "jogador", "to": "spa", "label": "Abre /link/:token", "type": "sync" },
+    { "from": "spa", "to": "api", "label": "Troca link por sessão", "type": "sync", "note": "POST /v1/auth/link · throttle" },
+    { "from": "api", "to": "db", "label": "Busca associação pelo SHA-256", "type": "sync" },
+    { "from": "db", "to": "api", "label": "Membro e usuário ativos", "type": "return" },
+    { "from": "api", "to": "spa", "label": "JWT escopo group (gid, mid, lv)", "type": "return" },
+    { "from": "spa", "to": "spa", "label": "Guarda token e limpa a URL", "type": "self" },
+    { "from": "spa", "to": "jogador", "label": "Abre o jogo atual do grupo", "type": "return" }
+  ]
+}

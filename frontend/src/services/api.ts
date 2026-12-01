@@ -1,24 +1,35 @@
-/* Cliente HTTP: caminhos relativos sob /api (proxy do Vite em dev). */
-export class ApiError extends Error {
-  status: number | null
-  constructor(message: string, status: number | null = null) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-  }
-}
+/**
+ * Instância única do Axios. A versão da API NÃO fica aqui: cada service
+ * informa o seu caminho (ex.: '/v1/groups'). O token vem do localStorage.
+ */
+import axios from "axios";
 
-const BASE = '/api'
+export const TOKEN_KEY = "token";
+export const USER_KEY = "user";
+export const UNAUTHORIZED_EVENT = "auth:unauthorized";
 
-export const api = {
-  async get<T>(path: string): Promise<T> {
-    let response: Response
-    try {
-      response = await fetch(`${BASE}${path}`, { headers: { Accept: 'application/json' } })
-    } catch {
-      throw new ApiError('Falha de rede ao acessar a API')
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || "/api",
+  headers: { "Content-Type": "application/json" },
+});
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && localStorage.getItem(TOKEN_KEY)) {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      // Quem decide o redirecionamento é o React (AuthProvider/PrivateRoute).
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }
-    if (!response.ok) throw new ApiError(`Erro ${response.status} na API`, response.status)
-    return (await response.json()) as T
+    return Promise.reject(error);
   },
-}
+);
+
+export default api;
