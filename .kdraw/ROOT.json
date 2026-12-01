@@ -1,0 +1,60 @@
+{
+  "kind": "infra",
+  "title": "Projeto - Visão Geral (Arquétipos)",
+  "direction": "LR",
+  "groups": [
+    { "id": "cliente", "label": "Cliente" },
+    { "id": "app", "label": "Aplicação" },
+    { "id": "dev", "label": "Ambiente de Dev" }
+  ],
+  "nodes": [
+    {
+      "id": "usuario",
+      "type": "client",
+      "label": "Usuário",
+      "tech": "navegador",
+      "group": "cliente",
+      "description": "Abre a tela inicial Hello World no navegador."
+    },
+    {
+      "id": "frontend",
+      "type": "frontend",
+      "label": "Frontend SPA",
+      "tech": "React · Vite · TypeScript",
+      "icon": "react",
+      "group": "app",
+      "description": "SPA servida pelo dev server do Vite na porta 5173.",
+      "comment": "Chama a API só por caminho relativo /api; o proxy do Vite\nencaminha para localhost:3000. Assim não há CORS nem URL fixa no código.\nEm produção o mesmo caminho /api será resolvido por proxy reverso (a definir).",
+      "meta": { "porta": "5173", "pasta": "frontend/" },
+      "ref": "@sequencia-do-hello-world-ponta-a-ponta.json"
+    },
+    {
+      "id": "backend",
+      "type": "api",
+      "label": "Backend API",
+      "tech": "NestJS · Node 24 · TypeScript",
+      "icon": "nodedotjs",
+      "group": "app",
+      "description": "API REST com prefixo /api; expõe /api/health e /api/v1/hello.",
+      "comment": "Sem banco nesta etapa: o Hello World não persiste nada.\nPostgreSQL (POSTGRES_URL) é o banco padrão recomendado para a\nprimeira feature com dados (TypeORM + migrations); MySQL fica sem uso.",
+      "meta": { "porta": "3000", "pasta": "backend/", "docs": "/api/docs" },
+      "ref": "@sequencia-do-hello-world-ponta-a-ponta.json"
+    },
+    {
+      "id": "devmode",
+      "type": "service",
+      "label": "devmode",
+      "tech": "gerenciador de processos",
+      "group": "dev",
+      "description": "Sobe, monitora e reinicia backend e frontend a partir do devmode.json.",
+      "comment": "Config ativa em /tmp/.devmode/devmode.json (KANBAN_DEVMODE_DIR);\ncópia versionada em .devmode/devmode.json no repositório.\nFormato (array de serviços) confirmado por sondagem do binário.",
+      "ref": "@fluxo-de-subida-do-ambiente-devmode.json"
+    }
+  ],
+  "edges": [
+    { "from": "usuario", "to": "frontend", "label": "http :5173", "animated": true },
+    { "from": "frontend", "to": "backend", "label": "REST /api (proxy Vite)", "animated": true },
+    { "from": "devmode", "to": "backend", "label": "inicia · health http", "dashed": true },
+    { "from": "devmode", "to": "frontend", "label": "inicia · health http", "dashed": true }
+  ]
+}

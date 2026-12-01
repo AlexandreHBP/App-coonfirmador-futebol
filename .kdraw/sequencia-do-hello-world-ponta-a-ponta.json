@@ -1,0 +1,25 @@
+{
+  "kind": "sequence",
+  "title": "Hello World ponta a ponta",
+  "participants": [
+    { "id": "usuario", "label": "Usuário", "kind": "actor" },
+    { "id": "pagina", "label": "Página Home (React)", "kind": "boundary",
+      "description": "pages/Home renderiza a mensagem vinda da API." },
+    { "id": "proxy", "label": "Dev server Vite", "kind": "object",
+      "comment": "Proxy configurado em vite.config.ts: /api -> http://localhost:3000.\nSó existe em desenvolvimento." },
+    { "id": "controller", "label": "HelloController", "kind": "boundary" },
+    { "id": "usecase", "label": "GetHelloUseCase", "kind": "control",
+      "comment": "Use-case sem dependências: devolve mensagem e timestamp.\nÉ o molde para os próximos use-cases do projeto." }
+  ],
+  "messages": [
+    { "from": "usuario", "to": "pagina", "label": "Abre a tela inicial", "type": "sync" },
+    { "from": "pagina", "to": "pagina", "label": "Exibe estado carregando", "type": "self" },
+    { "from": "pagina", "to": "proxy", "label": "Busca saudação", "type": "sync", "note": "GET /api/v1/hello" },
+    { "from": "proxy", "to": "controller", "label": "Encaminha requisição", "type": "sync", "note": ":3000" },
+    { "from": "controller", "to": "usecase", "label": "Executa caso de uso", "type": "sync" },
+    { "from": "usecase", "to": "controller", "label": "Mensagem e timestamp", "type": "return" },
+    { "from": "controller", "to": "proxy", "label": "200 JSON", "type": "return" },
+    { "from": "proxy", "to": "pagina", "label": "200 JSON", "type": "return" },
+    { "from": "pagina", "to": "usuario", "label": "Mostra Hello World e status da API", "type": "return" }
+  ]
+}

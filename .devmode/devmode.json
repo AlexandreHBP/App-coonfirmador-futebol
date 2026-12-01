@@ -1,0 +1,50 @@
+[
+  {
+    "name": "backend",
+    "description": "API NestJS (http://localhost:3000/api, docs em /api/docs)",
+    "command": "npm run start:dev",
+    "workdir": "/workspace/backend",
+    "log_file": "/tmp/.devmode/backend.log",
+    "env": { "PORT": "3000", "NODE_ENV": "development" },
+    "prepare_commands": ["npm install --no-audit --no-fund"],
+    "prepare_timeout": 300,
+    "startup_timeout": 90,
+    "max_retries": 3,
+    "health_check_type": "http",
+    "health_check_http": "http://localhost:3000/api/health",
+    "health_check_tcp": 3000,
+    "health_check_label": "GET /api/health"
+  },
+  {
+    "name": "frontend",
+    "description": "SPA React + Vite (http://localhost:5173), proxy /api -> backend",
+    "command": "npm run dev",
+    "workdir": "/workspace/frontend",
+    "log_file": "/tmp/.devmode/frontend.log",
+    "env": { "NODE_ENV": "development" },
+    "prepare_commands": ["npm install --no-audit --no-fund"],
+    "prepare_timeout": 300,
+    "startup_timeout": 60,
+    "max_retries": 3,
+    "health_check_type": "http",
+    "health_check_http": "http://localhost:5173/",
+    "health_check_tcp": 5173,
+    "health_check_label": "GET /"
+  },
+  {
+    "name": "backend-test",
+    "description": "Testes unitarios e e2e do backend",
+    "mode": "command",
+    "command": "npm test && npm run test:e2e",
+    "workdir": "/workspace/backend",
+    "log_file": "/tmp/.devmode/backend-test.log"
+  },
+  {
+    "name": "frontend-test",
+    "description": "Testes do frontend (Vitest) e build de verificacao",
+    "mode": "command",
+    "command": "npx vitest run && npm run build",
+    "workdir": "/workspace/frontend",
+    "log_file": "/tmp/.devmode/frontend-test.log"
+  }
+]
