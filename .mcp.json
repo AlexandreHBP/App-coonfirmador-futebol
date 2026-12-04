@@ -12,6 +12,16 @@
         "http://localhost:9222"
       ]
     },
+    "postgres": {
+      "type": "stdio",
+      "command": "postgres-mcp",
+      "args": [
+        "--access-mode=unrestricted"
+      ],
+      "env": {
+        "DATABASE_URI": "${POSTGRES_URL}"
+      }
+    },
     "redis": {
       "type": "stdio",
       "command": "mcp-server-redis",
@@ -28,16 +38,6 @@
       ],
       "env": {
         "MONGODB_URL": "${MONGODB_URL}"
-      }
-    },
-    "postgres": {
-      "type": "stdio",
-      "command": "postgres-mcp",
-      "args": [
-        "--access-mode=unrestricted"
-      ],
-      "env": {
-        "DATABASE_URI": "${POSTGRES_URL}"
       }
     },
     "mysql": {

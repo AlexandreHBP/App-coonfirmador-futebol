@@ -18,12 +18,12 @@ type Confirm = "finish" | "cancel" | null;
 
 export default function GroupAdminPage() {
   const { group, groupId } = useGroup();
-  const { summary, loading, error: loadError, refetch, setSummary } = useMatchSummary(groupId);
   const [items, setItems] = useState<AttendanceAdminItem[]>([]);
   const [editing, setEditing] = useState(false);
   const [editItem, setEditItem] = useState<AttendanceAdminItem | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [acting, setActing] = useState(false);
+  const { summary, loading, error: loadError, refetch, setSummary } = useMatchSummary(groupId, { paused: acting });
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 

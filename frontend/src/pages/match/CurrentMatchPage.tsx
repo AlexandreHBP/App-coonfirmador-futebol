@@ -18,8 +18,8 @@ import type { AttendanceStatus, GoalkeeperSlotNumber, MatchSummary } from "@/typ
 export default function CurrentMatchPage() {
   const { groupId, isAdmin } = useGroup();
   const { user } = useAuth();
-  const { summary, setSummary, loading, error: loadError, refetch } = useMatchSummary(groupId);
   const [busy, setBusy] = useState(false);
+  const { summary, setSummary, loading, error: loadError, refetch } = useMatchSummary(groupId, { paused: busy });
   const [error, setError] = useState("");
 
   if (loading && !summary) return <PageSpinner />;

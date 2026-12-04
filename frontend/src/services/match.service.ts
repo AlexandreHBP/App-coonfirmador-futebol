@@ -12,10 +12,27 @@ import type { Paginated } from "@/types/models/user";
 
 const base = (groupId: number) => `/v1/groups/${groupId}/matches`;
 
+const currentUrl = (groupId: number) => `${base(groupId)}/current`;
+
 export const MatchService = {
   async getCurrent(groupId: number): Promise<MatchSummary> {
-    const { data } = await api.get<MatchSummary>(`${base(groupId)}/current`);
+    const { data } = await api.get<MatchSummary>(currentUrl(groupId));
     return data;
+  },
+  /** Busca condicional (If-None-Match): `data` é null quando o servidor responde 304. */
+  async getCurrentIfChanged(
+    groupId: number,
+    etag: string | null,
+    signal?: AbortSignal,
+  ): Promise<{ data: MatchSummary | null; etag: string | null }> {
+    const res = await api.get<MatchSummary>(currentUrl(groupId), {
+      headers: etag ? { "If-None-Match": etag } : undefined,
+      validateStatus: (status) => (status >= 200 && status < 300) || status === 304,
+      signal,
+    });
+    const header: unknown = res.headers?.etag;
+    const next = typeof header === "string" ? header : etag;
+    return { data: res.status === 304 ? null : res.data, etag: next };
   },
   async list(groupId: number, page = 1, limit = 20): Promise<Paginated<Match>> {
     const { data } = await api.get<Paginated<Match>>(base(groupId), { params: { page, limit } });
